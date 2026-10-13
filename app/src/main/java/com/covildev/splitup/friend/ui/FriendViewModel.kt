@@ -1,4 +1,4 @@
-﻿package com.covildev.splitup.friend.ui
+package com.covildev.splitup.friend.ui
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -8,9 +8,11 @@ import com.covildev.splitup.friend.domain.AddFriendUseCase
 import com.covildev.splitup.friend.domain.AnalyzeFriendDeletionUseCase
 import com.covildev.splitup.friend.domain.Friend
 import com.covildev.splitup.friend.domain.FriendDeletionStatus
-import com.covildev.splitup.friend.domain.GetActiveFriendsUseCase
+import com.covildev.splitup.friend.domain.GetActiveFriendsWithoutUserUseCase
+import com.covildev.splitup.friend.domain.GetUserFriendUseCase
 import com.covildev.splitup.friend.domain.HardDeleteFriendUseCase
 import com.covildev.splitup.friend.domain.ReactivateAddFriendUseCase
+import com.covildev.splitup.friend.domain.SaveUserFriendUseCase
 import com.covildev.splitup.friend.domain.SoftDeleteFriendUseCase
 import com.covildev.splitup.friend.domain.SoftDeleteFriendUseCaseResult
 import com.covildev.splitup.friend.domain.UpdateFriendResult
@@ -28,7 +30,9 @@ import timber.log.Timber
 
 @HiltViewModel
 class FriendViewModel @Inject constructor(
-    private val getActiveFriendsUseCase: GetActiveFriendsUseCase,
+    private val getActiveFriendsWithoutUserUseCase: GetActiveFriendsWithoutUserUseCase,
+    private val getUserFriendUseCase: GetUserFriendUseCase,
+    private val saveUserFriendUseCase: SaveUserFriendUseCase,
     private val addFriendUseCase: AddFriendUseCase,
     private val softDeleteFriendUseCase: SoftDeleteFriendUseCase,
     private val reactivateFriendUseCase: ReactivateAddFriendUseCase,
@@ -41,18 +45,31 @@ class FriendViewModel @Inject constructor(
     private val _uiState = MutableStateFlow(FriendScreenState())
     val uiState: StateFlow<FriendScreenState> = _uiState.asStateFlow()
 
+    private val _isUserFriendLoaded = MutableStateFlow(false)
+    val isUserFriendLoaded: StateFlow<Boolean> = _isUserFriendLoaded.asStateFlow()
+
     init {
         Timber.i("ViewModel inicializada.")
         observeFriends()
     }
 
     private fun observeFriends() {
-        Timber.d("Iniciando observação do fluxo de amigos ativos.")
-        getActiveFriendsUseCase()
+        Timber.d("Iniciando observação do fluxo de amigos comuns e usuário.")
+        getActiveFriendsWithoutUserUseCase()
             .onEach { friends ->
-                Timber.d("Fluxo de amigos emitiu uma nova lista com ${friends.size} amigos.")
+                Timber.d("Fluxo de amigos emitiu uma nova lista com ${friends.size} amigos comuns.")
                 _uiState.update { currentState ->
                     currentState.copy(friends = friends, isLoading = false)
+                }
+            }
+            .launchIn(viewModelScope)
+
+        getUserFriendUseCase()
+            .onEach { userFriend ->
+                Timber.d("Fluxo do amigo 'Eu' emitiu: ${userFriend?.name}")
+                _isUserFriendLoaded.value = true
+                _uiState.update { currentState ->
+                    currentState.copy(userFriend = userFriend)
                 }
             }
             .launchIn(viewModelScope)
@@ -82,7 +99,18 @@ class FriendViewModel @Inject constructor(
         }
     }
 
+    fun onSaveUserFriend(name: String) {
+        Timber.i("Salvando amigo 'Eu' com nome: '$name'")
+        viewModelScope.launch {
+            saveUserFriendUseCase(name)
+        }
+    }
+
     fun onDeleteTriggered(friend: Friend) {
+        if (friend.isUser) {
+            Timber.w("Amigo 'Eu' não pode ser excluído.")
+            return
+        }
         Timber.i("Evento 'onDeleteTriggered' recebido para o amigo '${friend.name}' (ID: ${friend.id}).")
 
         viewModelScope.launch {
@@ -105,6 +133,11 @@ class FriendViewModel @Inject constructor(
 
     fun onHardDeleteConfirmed() {
         val friendToDelete = (uiState.value.dialogState as? DialogState.ConfirmHardDelete)?.friend
+        if (friendToDelete?.isUser == true) {
+            Timber.w("Amigo 'Eu' não pode ser excluído.")
+            onDialogDismiss()
+            return
+        }
         Timber.i("Evento 'onHardDeleteConfirmed' recebido.")
         onDialogDismiss()
 
@@ -138,6 +171,11 @@ class FriendViewModel @Inject constructor(
 
     fun onSoftDeleteConfirmed() {
         val friendToDelete = (uiState.value.dialogState as? DialogState.ConfirmDeactivation)?.friend
+        if (friendToDelete?.isUser == true) {
+            Timber.w("Amigo 'Eu' não pode ser excluído.")
+            onDialogDismiss()
+            return
+        }
         Timber.i("Evento 'onSoftDeleteConfirmed' recebido para o amigo: ${friendToDelete?.name}")
         onDialogDismiss()
 
@@ -168,13 +206,18 @@ class FriendViewModel @Inject constructor(
     fun onEditConfirmed(friend: Friend, newName: String) {
         Timber.i("Evento 'onEditConfirmed' recebido para o amigo ID ${friend.id} com o novo nome: '$newName'")
         viewModelScope.launch {
-            when (val result = updateFriendUseCase(friend, newName)) {
-                is UpdateFriendResult.Success -> {
-                    Timber.d("Atualização do amigo ID ${friend.id} bem-sucedida.")
-                    onDialogDismiss()
-                }
-                is UpdateFriendResult.Error -> {
-                    Timber.e(result.exception, "Falha ao atualizar o amigo ID ${friend.id}.")
+            if (friend.isUser) {
+                saveUserFriendUseCase(newName)
+                onDialogDismiss()
+            } else {
+                when (val result = updateFriendUseCase(friend, newName)) {
+                    is UpdateFriendResult.Success -> {
+                        Timber.d("Atualização do amigo ID ${friend.id} bem-sucedida.")
+                        onDialogDismiss()
+                    }
+                    is UpdateFriendResult.Error -> {
+                        Timber.e(result.exception, "Falha ao atualizar o amigo ID ${friend.id}.")
+                    }
                 }
             }
         }

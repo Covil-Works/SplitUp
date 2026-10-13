@@ -1,11 +1,17 @@
-﻿package com.covildev.splitup.friend.domain
+package com.covildev.splitup.friend.domain
 
-import android.hardware.camera2.CameraExtensionSession.StillCaptureLatency
-import com.covildev.splitup.friend.domain.Friend
 import kotlinx.coroutines.flow.Flow
 
 interface FriendRepository {
     fun getActiveFriends(): Flow<List<Friend>>
+
+    fun getActiveFriendsWithoutUser(): Flow<List<Friend>>
+
+    fun getUserFriend(): Flow<Friend?>
+
+    suspend fun findUserFriend(): Friend?
+
+    suspend fun hasUserFriend(): Boolean
 
     suspend fun findFriendByName(name: String): Friend?
 

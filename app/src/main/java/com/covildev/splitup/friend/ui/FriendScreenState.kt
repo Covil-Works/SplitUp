@@ -1,4 +1,4 @@
-﻿package com.covildev.splitup.friend.ui
+package com.covildev.splitup.friend.ui
 
 import com.covildev.splitup.friend.domain.Friend
 
@@ -10,6 +10,7 @@ import com.covildev.splitup.friend.domain.Friend
  * @param dialogState Indica o estado do pop up de desativação do amigo
  */
 data class FriendScreenState(
+    val userFriend: Friend? = null,
     val friends: List<Friend> = emptyList(),
     val isLoading: Boolean = true,
     val dialogState: DialogState = DialogState.Hidden

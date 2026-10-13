@@ -1,4 +1,4 @@
-﻿package com.covildev.splitup.check.ui
+package com.covildev.splitup.check.ui
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
@@ -48,9 +48,11 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SwipeToDismissBox
 import androidx.compose.material3.SwipeToDismissBoxValue
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberSwipeToDismissBoxState
+import com.covildev.splitup.friend.ui.UserRegistrationDialog
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -93,6 +95,8 @@ fun CheckScreen(
 
     var showCreateDialog by rememberSaveable { mutableStateOf(false) }
     var checkName by rememberSaveable { mutableStateOf("") }
+    var includeSelf by rememberSaveable { mutableStateOf(true) }
+    var showUserRegistrationInCheck by rememberSaveable { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
         viewModel.uiEvent.collect { event ->
@@ -103,35 +107,89 @@ fun CheckScreen(
     }
 
     if (showCreateDialog) {
+        val hasUser = uiState.userFriend != null
+
         AlertDialog(
-            onDismissRequest = { showCreateDialog = false },
+            onDismissRequest = {
+                showCreateDialog = false
+                checkName = ""
+                includeSelf = true
+            },
             title = { Text(text = "Nova comanda") },
             text = {
-                OutlinedTextField(
-                    value = checkName,
-                    onValueChange = { checkName = it },
-                    singleLine = true,
-                    label = { Text("Nome") },
-                    modifier = Modifier.fillMaxWidth()
-                )
+                Column {
+                    OutlinedTextField(
+                        value = checkName,
+                        onValueChange = { checkName = it },
+                        singleLine = true,
+                        label = { Text("Nome") },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    Spacer(modifier = Modifier.height(16.dp))
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable {
+                                if (!hasUser) {
+                                    showUserRegistrationInCheck = true
+                                } else {
+                                    includeSelf = !includeSelf
+                                }
+                            }
+                            .padding(vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "Inserir a si mesmo na comanda",
+                            style = MaterialTheme.typography.bodyMedium,
+                            modifier = Modifier.weight(1f)
+                        )
+                        Switch(
+                            checked = includeSelf && hasUser,
+                            onCheckedChange = { checked ->
+                                if (!hasUser) {
+                                    showUserRegistrationInCheck = true
+                                } else {
+                                    includeSelf = checked
+                                }
+                            },
+                            enabled = hasUser
+                        )
+                    }
+                }
             },
             confirmButton = {
-                Button(onClick = {
-                    viewModel.onCreateCheckConfirmed(checkName)
-                    showCreateDialog = false
-                    checkName = ""
-                }) { Text("Criar") }
+                Button(
+                    onClick = {
+                        viewModel.onCreateCheckConfirmed(checkName, includeSelf = includeSelf && hasUser)
+                        showCreateDialog = false
+                        checkName = ""
+                        includeSelf = true
+                    },
+                    enabled = checkName.isNotBlank()
+                ) { Text("Criar") }
             },
             dismissButton = {
                 TextButton(
                     onClick = {
                         showCreateDialog = false
                         checkName = ""
+                        includeSelf = true
                     },
                     colors = ButtonDefaults.textButtonColors(
                         contentColor = MaterialTheme.colorScheme.onSurface
                     )
                 ) { Text("Cancelar") }
+            }
+        )
+    }
+
+    if (showUserRegistrationInCheck) {
+        UserRegistrationDialog(
+            onConfirm = { name ->
+                viewModel.onSaveUserFriend(name)
+                showUserRegistrationInCheck = false
+                includeSelf = true
             }
         )
     }
@@ -178,7 +236,10 @@ fun CheckScreen(
         contentWindowInsets = WindowInsets(0.dp),
         floatingActionButton = {
             FloatingActionButton(
-                onClick = { showCreateDialog = true },
+                onClick = {
+                    includeSelf = true
+                    showCreateDialog = true
+                },
                 modifier = Modifier
                     .padding(bottom = 10.dp)
                     .scale(fabScale)

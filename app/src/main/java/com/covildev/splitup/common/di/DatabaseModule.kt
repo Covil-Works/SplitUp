@@ -1,7 +1,9 @@
-﻿package com.covildev.splitup.common.di
+package com.covildev.splitup.common.di
 
 import android.content.Context
 import androidx.room.Room
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
 import com.covildev.splitup.common.data.local.AppDatabase
 import com.covildev.splitup.friend.data.FriendDao
 import com.covildev.splitup.check.data.ItemDao
@@ -17,6 +19,12 @@ import javax.inject.Singleton
 @InstallIn(SingletonComponent::class)
 object DatabaseModule {
 
+    val MIGRATION_1_2 = object : Migration(1, 2) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL("ALTER TABLE friend ADD COLUMN friend_is_user INTEGER NOT NULL DEFAULT 0")
+        }
+    }
+
     @Provides
     @Singleton
     fun provideAppDatabase(@ApplicationContext context: Context): AppDatabase {
@@ -24,7 +32,9 @@ object DatabaseModule {
             context,
             AppDatabase::class.java,
             "splitup.db"
-        ).build()
+        )
+            .addMigrations(MIGRATION_1_2)
+            .build()
     }
 
     @Provides

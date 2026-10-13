@@ -1,4 +1,4 @@
-﻿package com.covildev.splitup.common.data.local
+package com.covildev.splitup.common.data.local
 
 import androidx.room.Database
 import androidx.room.RoomDatabase
@@ -24,7 +24,7 @@ import com.covildev.splitup.check.data.ItemDao
         // New tables go here
 
     ],
-    version = 1,
+    version = 2,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {

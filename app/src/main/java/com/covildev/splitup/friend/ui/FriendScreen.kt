@@ -1,4 +1,4 @@
-﻿package com.covildev.splitup.friend.ui
+package com.covildev.splitup.friend.ui
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
@@ -40,6 +40,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -188,6 +189,7 @@ fun FriendScreen(
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(paddingValues),
+                userFriend = uiState.userFriend,
                 friends = uiState.friends,
                 onDeleteFriend = { friend ->
                     Timber.d("Bot\u00E3o 'Delete' clicado para o amigo: '${friend.name}' (ID: ${friend.id})")
@@ -270,6 +272,7 @@ private fun AddFriendDialog(
 @Composable
 private fun FriendList(
     modifier: Modifier = Modifier,
+    userFriend: Friend?,
     friends: List<Friend>,
     onDeleteFriend: (Friend) -> Unit,
     onEditFriend: (Friend) -> Unit
@@ -297,6 +300,16 @@ private fun FriendList(
                 )
             }
             Spacer(modifier = Modifier.height(12.dp))
+        }
+
+        if (userFriend != null) {
+            item(key = "user_friend_card") {
+                UserFriendCard(
+                    userFriend = userFriend,
+                    onEditClick = { onEditFriend(userFriend) }
+                )
+                Spacer(modifier = Modifier.height(4.dp))
+            }
         }
 
         if (friends.isEmpty()) {
@@ -331,6 +344,51 @@ private fun FriendList(
         }
     }
 }
+
+/**
+ * Componente que exibe o card destacado do amigo "Eu" ("Você").
+ * Não possui opção de exclusão, apenas botão de edição de nome (ícone de lápis).
+ */
+@Composable
+private fun UserFriendCard(
+    userFriend: Friend,
+    onEditClick: () -> Unit
+) {
+    Card(
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(
+                modifier = Modifier.weight(1f)
+            ) {
+                Text(
+                    text = "Você",
+                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                    color = MaterialTheme.colorScheme.primary
+                )
+                Spacer(modifier = Modifier.height(2.dp))
+                Text(
+                    text = userFriend.name,
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                    color = LightGreyText
+                )
+            }
+            IconButton(onClick = onEditClick) {
+                Icon(
+                    imageVector = Icons.Default.Edit,
+                    contentDescription = "Editar seu nome",
+                    tint = MaterialTheme.colorScheme.primary
+                )
+            }
+        }
+    }
+}
+
 /**
  * Componente que exibe um único item da lista de amigos.
  */

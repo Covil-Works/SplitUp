@@ -1,4 +1,4 @@
-﻿package com.covildev.splitup
+package com.covildev.splitup
 
 import android.content.ActivityNotFoundException
 import android.content.Intent
@@ -74,6 +74,7 @@ import androidx.navigation.compose.rememberNavController
 import com.covildev.splitup.check.ui.CheckDetailViewModel
 import com.covildev.splitup.check.ui.CheckViewModel
 import com.covildev.splitup.friend.ui.FriendViewModel
+import com.covildev.splitup.friend.ui.UserRegistrationDialog
 import com.covildev.splitup.history.ui.PaidCheckDetailViewModel
 import com.covildev.splitup.ui.theme.MediumContrastText
 import com.covildev.splitup.ui.theme.SplitUpTheme
@@ -102,6 +103,17 @@ class MainActivity : ComponentActivity() {
             var showPaidCheckMenu by rememberSaveable(currentRoute) { mutableStateOf(false) }
 
             SplitUpTheme {
+                val isUserFriendLoaded by friendViewModel.isUserFriendLoaded.collectAsStateWithLifecycle()
+                val friendUiState by friendViewModel.uiState.collectAsStateWithLifecycle()
+
+                if (isUserFriendLoaded && friendUiState.userFriend == null) {
+                    UserRegistrationDialog(
+                        onConfirm = { name ->
+                            friendViewModel.onSaveUserFriend(name)
+                        }
+                    )
+                }
+
                 ModalNavigationDrawer(
                     drawerState = drawerState,
                     drawerContent = {

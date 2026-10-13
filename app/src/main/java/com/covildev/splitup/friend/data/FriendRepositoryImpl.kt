@@ -1,4 +1,4 @@
-﻿package com.covildev.splitup.friend.data
+package com.covildev.splitup.friend.data
 
 import com.covildev.splitup.friend.domain.Friend
 import com.covildev.splitup.friend.domain.FriendRepository
@@ -16,6 +16,30 @@ class FriendRepositoryImpl @Inject constructor(
             Timber.d("Mapeando ${friendEntities.size} entidades de amigo para o domínio.")
             friendEntities.map { entity -> entity.toDomain() }
         }
+    }
+
+    override fun getActiveFriendsWithoutUser(): Flow<List<Friend>> {
+        Timber.d("Solicitando fluxo de amigos ativos sem o usuário do DAO.")
+        return dao.getActiveFriendsWithoutUser().map { friendEntities ->
+            friendEntities.map { entity -> entity.toDomain() }
+        }
+    }
+
+    override fun getUserFriend(): Flow<Friend?> {
+        Timber.d("Solicitando fluxo do amigo 'Eu' do DAO.")
+        return dao.getUserFriend().map { entity ->
+            entity?.toDomain()
+        }
+    }
+
+    override suspend fun findUserFriend(): Friend? {
+        Timber.d("Buscando amigo 'Eu' diretamente no DAO.")
+        return dao.findUserFriend()?.toDomain()
+    }
+
+    override suspend fun hasUserFriend(): Boolean {
+        Timber.d("Verificando se existe amigo 'Eu' cadastrado.")
+        return dao.hasUserFriend()
     }
 
     override suspend fun findFriendByName(name: String): Friend? {

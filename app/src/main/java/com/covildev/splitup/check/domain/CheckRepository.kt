@@ -28,5 +28,7 @@ interface CheckRepository {
     suspend fun getOpenChecksForFriend(friendId: Int): List<Check>
 
     suspend fun hasAnyParticipation(friendId: Int): Boolean
+
+    fun searchPaidChecks(query: String): Flow<List<Check>>
 }
 

@@ -89,5 +89,23 @@ class CheckRepositoryImpl @Inject constructor(
         return dao.countParticipations(friendId) > 0
     }
 
+    override fun searchPaidChecks(query: String): Flow<List<Check>> {
+        val trimmed = query.trim()
+        if (trimmed.isBlank()) {
+            return getChecksByStatus(CheckStatus.PAID)
+        }
+        val digitsOnly = trimmed.filter { it.isDigit() }.ifBlank { "__NO_NUMERIC_MATCH__" }
+        val normalizedDecimal = trimmed
+            .replace("R$", "", ignoreCase = true)
+            .replace(" ", "")
+            .replace(",", ".")
+            .ifBlank { "__NO_DECIMAL_MATCH__" }
+        return dao.searchPaidChecks(
+            query = trimmed,
+            numericDigits = digitsOnly,
+            normalizedDecimal = normalizedDecimal
+        ).map { entities -> entities.toDomain() }
+    }
+
 }
 

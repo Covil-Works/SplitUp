@@ -4,6 +4,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
@@ -23,6 +25,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
+import com.covildev.splitup.ui.theme.SplitUpThemeDefaults
 
 /**
  * Diálogo modal obrigatório exibido no início do app quando não há amigo "Eu" cadastrado.
@@ -32,12 +35,14 @@ import androidx.compose.ui.window.DialogProperties
 fun UserRegistrationDialog(
     onConfirm: (String) -> Unit
 ) {
+    val ext = SplitUpThemeDefaults.colors
     var name by rememberSaveable { mutableStateOf("") }
     val keyboardController = LocalSoftwareKeyboardController.current
     val focusManager = LocalFocusManager.current
 
     AlertDialog(
         onDismissRequest = { /* Bloqueado: não pode ser dispensado */ },
+        containerColor = ext.surfaceCard,
         properties = DialogProperties(
             dismissOnBackPress = false,
             dismissOnClickOutside = false
@@ -45,13 +50,14 @@ fun UserRegistrationDialog(
         title = {
             Text(
                 text = "Como você quer ser chamado?",
-                style = MaterialTheme.typography.titleLarge
+                style = MaterialTheme.typography.titleLarge,
+                color = MaterialTheme.colorScheme.onSurface
             )
         },
         text = {
             Column {
                 Text(
-                    text = "Para começar, digite seu nome. Você terá um perfil fixo no app e poderá ser incluído automaticamente nas suas comandas.",
+                    text = "Digite seu nome para criar seu perfil e ser incluído automaticamente nas novas comandas.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -61,6 +67,7 @@ fun UserRegistrationDialog(
                     onValueChange = { name = it },
                     label = { Text("Seu nome") },
                     singleLine = true,
+                    shape = RoundedCornerShape(12.dp),
                     modifier = Modifier.fillMaxWidth(),
                     keyboardOptions = KeyboardOptions(
                         capitalization = KeyboardCapitalization.Words,
@@ -85,7 +92,8 @@ fun UserRegistrationDialog(
                         onConfirm(name.trim())
                     }
                 },
-                enabled = name.isNotBlank()
+                enabled = name.isNotBlank(),
+                shape = CircleShape
             ) {
                 Text("Confirmar")
             }

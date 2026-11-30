@@ -1,12 +1,13 @@
-﻿package com.covildev.splitup.friend.data
+package com.covildev.splitup.friend.data
 
 import com.covildev.splitup.friend.domain.Friend
 
-fun Friend.toEntity(): FriendEntity{
+fun Friend.toEntity(): FriendEntity {
     return FriendEntity(
         id = this.id,
         name = this.name,
-        isActive = this.isActive
+        isActive = this.isActive,
+        isUser = this.isUser
     )
 }
 
@@ -14,7 +15,8 @@ fun FriendEntity.toDomain(): Friend {
     return Friend(
         id = this.id,
         name = this.name,
-        isActive = this.isActive
+        isActive = this.isActive,
+        isUser = this.isUser
     )
 }
 

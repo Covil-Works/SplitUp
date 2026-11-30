@@ -48,5 +48,20 @@ object CurrencyUtils {
             "0.00"
         }
     }
+
+    /**
+     * Formata centavos para exibição monetária em Real brasileiro.
+     * Ex: 14500 -> "R$ 145,00"
+     * Ex: 50    -> "R$ 0,50"
+     */
+    fun formatBrl(cents: Long): String {
+        return try {
+            val amount = BigDecimal(cents).divide(BigDecimal(100))
+            val ptBr = Locale.forLanguageTag("pt-BR")
+            "R$ " + String.format(ptBr, "%,.2f", amount)
+        } catch (e: Exception) {
+            "R$ 0,00"
+        }
+    }
 }
 

@@ -1,4 +1,4 @@
-﻿package com.covildev.splitup.friend.data
+package com.covildev.splitup.friend.data
 
 import androidx.room.Dao
 import androidx.room.Insert
@@ -16,6 +16,21 @@ interface FriendDao {
 
     @Query("SELECT * from friend WHERE friend_is_active = 1 ORDER BY friend_name ASC")
     fun getActiveFriends(): Flow<List<FriendEntity>>
+
+    @Query("SELECT * FROM friend WHERE friend_is_active = 1 AND friend_is_user = 0 ORDER BY friend_name ASC")
+    fun getActiveFriendsWithoutUser(): Flow<List<FriendEntity>>
+
+    @Query("SELECT * FROM friend WHERE friend_is_user = 1 AND friend_is_active = 1 LIMIT 1")
+    fun getUserFriend(): Flow<FriendEntity?>
+
+    @Query("SELECT * FROM friend WHERE friend_is_user = 1 LIMIT 1")
+    suspend fun findUserFriend(): FriendEntity?
+
+    @Query("SELECT EXISTS(SELECT 1 FROM friend WHERE friend_is_user = 1 AND friend_is_active = 1 LIMIT 1)")
+    fun hasUserFriendFlow(): Flow<Boolean>
+
+    @Query("SELECT EXISTS(SELECT 1 FROM friend WHERE friend_is_user = 1 AND friend_is_active = 1 LIMIT 1)")
+    suspend fun hasUserFriend(): Boolean
 
     @Query("SELECT * FROM friend WHERE friend_name = :name LIMIT 1")
     suspend fun findByName(name: String): FriendEntity?

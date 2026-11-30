@@ -57,6 +57,36 @@ interface CheckDao{
 
     @Query("SELECT COUNT(*) FROM friend_participate_checks WHERE friend_id = :friendId")
     suspend fun countParticipations(friendId: Int): Int
+
+    @Query("""
+        SELECT DISTINCT c.* FROM check_table c
+        LEFT JOIN friend_participate_checks fpc ON fpc.check_id = c.check_id
+        LEFT JOIN friend f ON f.friend_id = fpc.friend_id
+        LEFT JOIN item_table i ON i.check_id = c.check_id
+        WHERE c.check_status = 'PAID'
+        AND (
+            :query = ''
+            OR c.check_name LIKE '%' || :query || '%'
+            OR f.friend_name LIKE '%' || :query || '%'
+            OR i.item_name LIKE '%' || :query || '%'
+            OR (
+                SELECT CAST(COALESCE(SUM(it.item_value * it.item_quantity), 0) AS TEXT)
+                FROM item_table it
+                WHERE it.check_id = c.check_id
+            ) LIKE '%' || :numericDigits || '%'
+            OR (
+                SELECT printf('%.2f', COALESCE(SUM(it.item_value * it.item_quantity), 0) / 100.0)
+                FROM item_table it
+                WHERE it.check_id = c.check_id
+            ) LIKE '%' || :normalizedDecimal || '%'
+        )
+        ORDER BY COALESCE(c.check_closing_date, c.check_creation_date) DESC
+    """)
+    fun searchPaidChecks(
+        query: String,
+        numericDigits: String,
+        normalizedDecimal: String
+    ): Flow<List<CheckEntity>>
 }
 
 

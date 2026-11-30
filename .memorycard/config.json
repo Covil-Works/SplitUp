@@ -1,0 +1,28 @@
+{
+  "project": {
+    "id": "b31b258c-7387-4c8b-b508-cfe5bc2fc1a7",
+    "name": "SplitUp"
+  },
+  "next_task_id": 3,
+  "columns": [
+    {
+      "id": "todo",
+      "name": "Todo",
+      "order": 0
+    },
+    {
+      "id": "in-progress",
+      "name": "In Progress",
+      "order": 1
+    },
+    {
+      "id": "done",
+      "name": "Done",
+      "order": 2
+    }
+  ],
+  "board": {
+    "sort": "custom"
+  },
+  "task_model": "default"
+}

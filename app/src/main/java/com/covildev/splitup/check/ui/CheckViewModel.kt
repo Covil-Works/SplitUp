@@ -1,4 +1,4 @@
-﻿package com.covildev.splitup.check.ui
+package com.covildev.splitup.check.ui
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -11,6 +11,9 @@ import com.covildev.splitup.check.domain.DeleteCheckUseCase
 import com.covildev.splitup.check.domain.GetItemsByCheckUseCase
 import com.covildev.splitup.check.domain.GetOpenChecksUseCase
 import com.covildev.splitup.check.domain.GetParticipantsUseCase
+import com.covildev.splitup.check.domain.AddParticipantsUseCase
+import com.covildev.splitup.friend.domain.GetUserFriendUseCase
+import com.covildev.splitup.friend.domain.SaveUserFriendUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -34,8 +37,10 @@ class CheckViewModel @Inject constructor(
     private val checkHasItemsUseCase: CheckHasItemsUseCase,
     private val getParticipantsUseCase: GetParticipantsUseCase,
     private val getItemsByCheckUseCase: GetItemsByCheckUseCase,
-    private val calculateCheckTotalUseCase: CalculateCheckTotalUseCase
-
+    private val calculateCheckTotalUseCase: CalculateCheckTotalUseCase,
+    private val getUserFriendUseCase: GetUserFriendUseCase,
+    private val addParticipantsUseCase: AddParticipantsUseCase,
+    private val saveUserFriendUseCase: SaveUserFriendUseCase
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(CheckScreenState())
@@ -54,6 +59,15 @@ class CheckViewModel @Inject constructor(
     init {
         Timber.i("CheckViewModel inicializada.")
         observeChecks()
+        observeUserFriend()
+    }
+
+    private fun observeUserFriend() {
+        getUserFriendUseCase()
+            .onEach { userFriend ->
+                _uiState.update { it.copy(userFriend = userFriend) }
+            }
+            .launchIn(viewModelScope)
     }
 
     private fun observeChecks() {
@@ -166,7 +180,7 @@ class CheckViewModel @Inject constructor(
         }
     }
 
-    fun onCreateCheckConfirmed(name: String) {
+    fun onCreateCheckConfirmed(name: String, includeSelf: Boolean = true) {
         val trimmed = name.trim()
         if (trimmed.isBlank()) {
             return
@@ -174,13 +188,26 @@ class CheckViewModel @Inject constructor(
 
         viewModelScope.launch {
             try {
-                Timber.i("Criando nova comanda com nome: $trimmed")
-                val newCheckId = createCheckUseCase(trimmed)
+                Timber.i("Criando nova comanda com nome: $trimmed (includeSelf: $includeSelf)")
+                val newCheckId = createCheckUseCase(trimmed).toInt()
+                if (includeSelf) {
+                    val userFriend = getUserFriendUseCase.get()
+                    if (userFriend != null) {
+                        addParticipantsUseCase(newCheckId, listOf(userFriend.id))
+                        Timber.d("Amigo 'Eu' (ID: ${userFriend.id}) adicionado como participante da nova comanda $newCheckId.")
+                    }
+                }
                 Timber.d("Comanda criada com ID: $newCheckId. Navegando para detalhes.")
-                _uiEvent.emit(CheckUiEvent.NavigateToCheckDetail(newCheckId.toInt()))
+                _uiEvent.emit(CheckUiEvent.NavigateToCheckDetail(newCheckId))
             } catch (e: Exception) {
                 Timber.e(e, "Erro ao criar nova comanda.")
             }
+        }
+    }
+
+    fun onSaveUserFriend(name: String) {
+        viewModelScope.launch {
+            saveUserFriendUseCase(name)
         }
     }
     fun onCheckClicked(checkId: Int) {

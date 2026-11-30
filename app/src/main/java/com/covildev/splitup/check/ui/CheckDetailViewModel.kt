@@ -23,6 +23,7 @@ import com.covildev.splitup.friend.domain.AddFriendResult
 import com.covildev.splitup.friend.domain.AddFriendUseCase
 import com.covildev.splitup.friend.domain.Friend
 import com.covildev.splitup.friend.domain.GetActiveFriendsUseCase
+import com.covildev.splitup.friend.domain.GetFriendGroupsUseCase
 import com.covildev.splitup.friend.domain.ReactivateAddFriendUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -55,7 +56,8 @@ class CheckDetailViewModel @Inject constructor(
     private val updateItemUseCase: UpdateItemUseCase,
     private val deleteItemUseCase: DeleteItemUseCase,
     private val closeCheckUseCase: CloseCheckUseCase,
-    private val calculateCheckTotalUseCase: CalculateCheckTotalUseCase
+    private val calculateCheckTotalUseCase: CalculateCheckTotalUseCase,
+    private val getFriendGroupsUseCase: GetFriendGroupsUseCase
 
 ) : ViewModel() {
 
@@ -72,8 +74,17 @@ class CheckDetailViewModel @Inject constructor(
         Timber.i("CheckDetailViewModel iniciada para a comanda ID: $checkId")
         observeCheck()
         observeAllActiveFriends()
+        observeFriendGroups()
         observeParticipants()
         observeItems()
+    }
+
+    private fun observeFriendGroups() {
+        getFriendGroupsUseCase()
+            .onEach { groups ->
+                _uiState.update { it.copy(friendGroups = groups) }
+            }
+            .launchIn(viewModelScope)
     }
 
     private fun observeItems() {
@@ -200,7 +211,28 @@ class CheckDetailViewModel @Inject constructor(
         val available = allActiveFriends.filter { it.id !in participantIds }
 
         _uiState.update { currentState ->
-            currentState.copy(availableFriends = available)
+            currentState.copy(
+                availableFriends = available,
+                allActiveFriends = allActiveFriends
+            )
+        }
+    }
+
+    fun onAddGroupToCheck(groupId: Int) {
+        val state = uiState.value
+        val group = state.friendGroups.find { it.id == groupId } ?: return
+        val activeIds = allActiveFriends.map { it.id }.toSet()
+        val currentParticipantIds = state.participants.map { it.id }.toSet()
+        val idsToAdd = group.memberIds
+            .filter { it in activeIds && it !in currentParticipantIds }
+        if (idsToAdd.isEmpty()) return
+
+        viewModelScope.launch {
+            try {
+                addParticipantsUseCase(checkId, idsToAdd)
+            } catch (e: Exception) {
+                Timber.e(e, "Erro ao adicionar grupo à comanda")
+            }
         }
     }
 

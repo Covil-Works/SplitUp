@@ -2,14 +2,17 @@
 
 import com.covildev.splitup.check.domain.Check
 import com.covildev.splitup.check.domain.Item
-import com.covildev.splitup.friend.domain.Friend
 import com.covildev.splitup.check.domain.ItemWithSharers
+import com.covildev.splitup.friend.domain.Friend
+import com.covildev.splitup.friend.domain.FriendGroup
 
 data class CheckDetailScreenState(
     val check: Check? = null,
-    val participants: List<Friend> = emptyList(), // friends of check
-    val availableFriends: List<Friend> = emptyList(), // friends for Bottom Sheet
-    val items: List<Item> = emptyList(), // Lista de itens já adicionados
+    val participants: List<Friend> = emptyList(),
+    val availableFriends: List<Friend> = emptyList(),
+    val allActiveFriends: List<Friend> = emptyList(),
+    val friendGroups: List<FriendGroup> = emptyList(),
+    val items: List<Item> = emptyList(),
     val isLoading: Boolean = true,
     val isError: Boolean = false,
     val showBottomSheet: Boolean = false,
@@ -18,25 +21,25 @@ data class CheckDetailScreenState(
     val newItemName: String = "",
     val newItemQuantity: Int = 1,
     val newItemValue: String = "",
-    val selectedFriendIdsForItem: Set<Int> = emptySet(), // IDs dos amigos que dividem
-    val isAllSelected: Boolean = true, // para começar marcado como "Todos"
+    val selectedFriendIdsForItem: Set<Int> = emptySet(),
+    val isAllSelected: Boolean = true,
 
     // Para visualização
-    val itemsWithSharers: List<ItemWithSharers> = emptyList(), // Lista rica para a UI
-    val friendTotals: Map<Int, Long> = emptyMap(), // ID do Amigo -> Total a pagar em Cents
-    val viewMode: CheckViewMode = CheckViewMode.ByItem, // Controle das abas
+    val itemsWithSharers: List<ItemWithSharers> = emptyList(),
+    val friendTotals: Map<Int, Long> = emptyMap(),
+    val viewMode: CheckViewMode = CheckViewMode.ByItem,
 
     // Edição de Item
-    val expandedItemId: Int? = null, // Qual item está aberto para ver detalhes
-    val isEditing: Boolean = false,  // Se o item aberto está em modo de edição
-    val editingItemId: Int? = null, // relativo ao item aberto (null = nenhum)
+    val expandedItemId: Int? = null,
+    val isEditing: Boolean = false,
+    val editingItemId: Int? = null,
     val editingName: String = "",
     val editingQuantity: Int = 1,
     val editingValue: String = "",
     val editingSharers: Set<Int> = emptySet(),
     val originalEditingSharers: Set<Int> = emptySet(),
 
-    // Detalhe por amigo (ao expandir um card do amigo na aba "Por amigo")
+    // Detalhe por amigo
     val expandedFriendId: Int? = null,
     val expandedFriendOwedItems: List<FriendOwedItem> = emptyList(),
 
@@ -49,10 +52,6 @@ data class CheckDetailScreenState(
     val infoDialogMessage: String? = null
 )
 
-/**
- * Representa um item (ou parte dele) que um amigo deve pagar.
- * amountInCents já considera quantidade * valor unitário e a divisão entre os participantes do item.
- */
 data class FriendOwedItem(
     val itemId: Int,
     val itemName: String,
@@ -65,5 +64,3 @@ enum class CheckViewMode {
     ByItem,
     ByFriend
 }
-
-

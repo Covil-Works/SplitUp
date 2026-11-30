@@ -2,8 +2,8 @@
 
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ReceiptLong
+import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.History
-import androidx.compose.material.icons.filled.People
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -25,7 +25,7 @@ import com.covildev.splitup.history.ui.PaidCheckDetailViewModel
 
 sealed class Screen(val route: String, val label: String, val icon: ImageVector) {
     object Checks : Screen("checks_list", "Comandas", Icons.AutoMirrored.Filled.ReceiptLong)
-    object Friends : Screen("friends_list", "Amigos", Icons.Default.People)
+    object Friends : Screen("friends_list", "Amigos", Icons.Default.Groups)
     object History : Screen("history_list", "Histórico", Icons.Default.History)
     object CheckDetail : Screen("check_detail/{checkId}", "Detalhes", Icons.AutoMirrored.Filled.ReceiptLong) {
         fun createRoute(checkId: Int) = "check_detail/$checkId"

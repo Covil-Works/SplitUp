@@ -1,4 +1,4 @@
-﻿package com.covildev.splitup.friend.data
+package com.covildev.splitup.friend.data
 
 import androidx.room.ColumnInfo
 import androidx.room.Entity
@@ -14,5 +14,8 @@ data class FriendEntity(
     val name: String,
 
     @ColumnInfo(name = "friend_is_active", defaultValue = "1")
-    val isActive: Boolean
+    val isActive: Boolean,
+
+    @ColumnInfo(name = "friend_is_user", defaultValue = "0")
+    val isUser: Boolean = false
 )
